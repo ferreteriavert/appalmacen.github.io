@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Almacén Vert">
+<meta name="theme-color" content="#0b5530">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="manifest" href="manifest.json">
+<title>Almacén Vert</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+
+/* VOICE: herramienta de mostrador, directa, de un vistazo con el móvil en una mano
+   IDEA: la etiqueta de estantería del almacén, con su cinta de color
+   PICTURE: la ficha del producto escaneado, enorme, con el estado en color
+   COLOUR and TYPE: verde Vert dominante, blanco, cinta amarilla de acento; Archivo ancho
+   LAYOUT: una columna, pestañas fijas arriba, botón de escanear grande abajo del pulgar */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6f3,#0d1410);--card:light-dark(#fff,#16201a);--ink:light-dark(#0f1a13,#e9f0ea);--mute:light-dark(#5b6a60,#93a398);
+--vert:#0e6b3a;--vert2:light-dark(#0b5530,#0e6b3a);--tape:#ffd21f;--line:light-dark(#dfe5e0,#26332b);
+--hay:#13844a;--pedir:#c76a00;--carro:#7a3fb0;--pedido:#1f5fbf;--nada:#6b756f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--vert2);color:#fff;padding:14px max(4vw,14px) 0;position:sticky;top:0;z-index:5}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+h1{margin:0;font-size:24px;font-stretch:115%;font-weight:800;line-height:1.05}
+.sync{font-size:13px;opacity:.85}
+nav{display:flex;gap:4px;margin-top:12px;overflow-x:auto}
+nav button{flex:1 0 auto;background:none;border:0;color:#fff;font:600 15px Archivo,sans-serif;padding:10px 12px 12px;min-height:44px;border-bottom:4px solid transparent;opacity:.8;cursor:pointer}
+nav button[aria-selected=true]{border-color:var(--tape);opacity:1}
+nav .n{display:inline-block;min-width:22px;padding:0 6px;margin-left:4px;border-radius:11px;background:rgba(255,255,255,.2);font-size:13px}
+main{max-width:640px;margin:0 auto;padding:16px max(4vw,14px) 120px}
+.view[hidden]{display:none}
+.scanbtn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:76px;border-radius:14px;background:var(--tape);color:#1a1400;font:800 21px Archivo,sans-serif;font-stretch:110%;cursor:pointer;border:0;box-shadow:0 3px 0 #b89400}
+.scanbtn svg{width:34px;height:34px}
+.scanbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #b89400}
+.manual{display:flex;gap:8px;margin-top:12px}
+input,select,textarea{font:16px Archivo,sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;min-height:46px;width:100%}
+input:focus,select:focus,textarea:focus,button:focus-visible,label:focus-within{outline:3px solid var(--tape);outline-offset:1px}
+.btn{font:700 16px Archivo,sans-serif;min-height:46px;padding:10px 16px;border-radius:10px;border:0;cursor:pointer;background:var(--vert);color:#fff;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.warn{background:var(--pedir)}.btn.blue{background:var(--pedido)}.btn.ok{background:var(--hay)}
+.btn:disabled{opacity:.5}
+.msg{margin:12px 0 0;font-size:15px;color:var(--mute);min-height:1.5em}
+.msg.err{color:#c0392b;font-weight:600}
+.ficha{margin-top:18px;background:var(--card);border-radius:16px;overflow:hidden;box-shadow:0 1px 0 var(--line),0 8px 24px rgba(0,0,0,.08)}
+.cinta{padding:18px 18px 16px;color:#fff;background:var(--c,var(--nada))}
+.cinta .est{font-size:clamp(28px,8vw,40px);font-weight:800;font-stretch:115%;line-height:1.05}
+.cinta .sub{font-size:16px;opacity:.95;margin-top:4px}
+.cuerpo{padding:16px 18px 18px;display:grid;gap:12px}
+.ean{font:600 15px ui-monospace,Menlo,monospace;letter-spacing:.06em;color:var(--mute)}
+.nom{font-size:20px;font-weight:700;line-height:1.2}
+.acc{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.campo{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.hist{font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px;display:grid;gap:2px}
+.lista{display:grid;gap:8px;margin-top:12px}
+.fila{background:var(--card);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;border-left:6px solid var(--c,var(--nada))}
+.fila .t{font-weight:700;line-height:1.25;cursor:pointer}
+.fila .m{font-size:13px;color:var(--mute);grid-column:1}
+.fila .b{grid-row:1/3;grid-column:2;display:flex;gap:6px}
+.fila .btn{min-height:44px;padding:8px 12px;font-size:15px}
+.barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
+.barra h2{font-size:22px;margin:0 auto 0 0;font-stretch:110%}
+.vacio{padding:28px 16px;text-align:center;color:var(--mute);background:var(--card);border-radius:12px}
+.ayuda{font-size:14px;color:var(--mute);margin:8px 0 0}
+#copia{width:100%;min-height:120px;margin-top:8px;font:14px ui-monospace,Menlo,monospace}
+.cat{margin-top:32px;padding:16px;background:var(--card);border-radius:12px}.cat h2{margin:0;font-size:20px}
+.ref{font:700 15px ui-monospace,Menlo,monospace;color:var(--ink)}
+.yo{margin-top:28px;display:grid;gap:6px;font-size:14px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(120px);background:#111;color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;transition:transform .25s;z-index:9;max-width:92vw}
+.toast.on{transform:translateX(-50%) translateY(0)}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+header{padding-top:calc(14px + env(safe-area-inset-top))}
+main{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+.camara{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column}
+.camara[hidden]{display:none}
+#lector{flex:1;min-height:0;width:100%;overflow:hidden}
+#lector video{object-fit:cover!important;width:100%!important;height:100%!important}
+.camara .pie{padding:14px 16px calc(18px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;justify-content:space-between;color:#fff;background:#0b5530}
+.camara .pie span{font-size:15px}
+.config{margin-top:18px;display:grid;gap:8px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>Almacén Vert</h1><span class="sync" id="sync">Conectando…</span></div>
+  <nav role="tablist">
+    <button role="tab" data-v="escanear" aria-selected="true">Escanear</button>
+    <button role="tab" data-v="pedir" aria-selected="false">Por pedir<span class="n" id="nPedir">0</span></button>
+    <button role="tab" data-v="pedidos" aria-selected="false">Pedidos<span class="n" id="nPedidos">0</span></button>
+    <button role="tab" data-v="todo" aria-selected="false">Todo</button>
+  </nav>
+</header>
+<main>
+  <section class="view" id="v-escanear">
+    <button class="scanbtn" id="escanear">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3"/><path d="M7 8v8M10 8v8M12.5 8v8M15 8v8M17 8v8"/></svg>
+      Escanear código
+    </button>
+    <form class="manual" id="fManual">
+      <input id="eanIn" inputmode="numeric" autocomplete="off" placeholder="o escribe el EAN" aria-label="EAN">
+      <button class="btn">Buscar</button>
+    </form>
+    <p class="msg" id="msg">Apunta la cámara al código de barras: se lee solo.</p>
+    <div id="ficha"></div>
+  </section>
+
+  <section class="view" id="v-pedir" hidden>
+    <div class="barra"><h2>Por pedir</h2>
+      <button class="btn ghost" id="fichero">Fichero intranet</button>
+      <button class="btn ghost" id="copiar">Copiar</button>
+      <button class="btn" id="todoCarrito" style="background:var(--carro)">Todo al carrito</button></div>
+    <p class="ayuda">Cada hora se pasan solos al carrito de la intranet (cantidad 1) si el ordenador de la tienda está con la app de Claude abierta. También puedes hacerlo a mano con «Fichero intranet»: Herramientas → Envío fichero → Pedido para almacén EHLIS, y luego «Todo al carrito».</p>
+    <textarea id="copia" readonly hidden></textarea>
+    <div class="lista" id="lPedir"></div>
+    <div class="barra" style="margin-top:26px"><h2>En el carrito</h2></div>
+    <p class="ayuda">Ya están en el carrito de la intranet. El encargado elige cantidades y los pasa a la carretilla. Cuando se envíe el pedido, márcalos como pedidos.</p>
+    <div class="barra"><button class="btn blue" id="todoPedido">Marcar todo pedido</button></div>
+    <div class="lista" id="lCarrito"></div>
+  </section>
+
+  <section class="view" id="v-pedidos" hidden>
+    <div class="barra"><h2>Ya pedidos</h2></div>
+    <p class="ayuda">Cuando llegue la mercancía y se guarde en el almacén, márcalo con «Ha llegado».</p>
+    <div class="lista" id="lPedidos"></div>
+  </section>
+
+  <section class="view" id="v-todo" hidden>
+    <div class="barra"><h2>Todos los productos</h2></div>
+    <input id="buscar" placeholder="Buscar por nombre, EAN o referencia" style="margin-top:10px">
+    <div class="lista" id="lTodo"></div>
+    <div class="cat">
+      <h2>Catálogo Ehlis</h2>
+      <p class="ayuda" id="catInfo">Sin catálogo cargado.</p>
+      <p class="ayuda">Descárgalo en la intranet: Herramientas → Integración → Catálogo Ehlis-Completo → Descargar XLS. Súbelo aquí tal cual (.zip o .xlsx), mejor desde el ordenador. Repítelo cada mes.</p>
+      <label class="btn ghost" for="catFile" style="display:inline-flex;align-items:center">Cargar catálogo</label>
+      <input class="sr" type="file" id="catFile" accept=".zip,.xlsx,application/zip">
+      <p class="msg" id="catMsg"></p>
+    </div>
+  </section>
+
+  <div class="yo"><label for="yo">Tu nombre (sale en el historial)</label><input id="yo" placeholder="p. ej. Marc"></div>
+</main>
+
+<div class="camara" id="camara" hidden>
+  <div id="lector"></div>
+  <div class="pie"><span id="camMsg">Apunta al código de barras</span><button class="btn ghost" id="cerrarCam" style="color:#fff;border-color:#fff">Cerrar</button></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+/* ======== CONFIGURACIÓN: rellena estas dos líneas ======== */
+const URL_SCRIPT='PEGA_AQUI_LA_URL_DE_LA_APLICACION_WEB_DE_GOOGLE';
+const CLAVE='cambia-esta-clave';   // la misma que en Codigo.gs
+/* ========================================================= */
+const CLIENTE='32035';
+const E={
+  hay:{t:'HAY EN EL ALMACÉN',c:'var(--hay)',corto:'Hay'},
+  por_pedir:{t:'NO HAY · APUNTADO',c:'var(--pedir)',corto:'Por pedir'},
+  en_carrito:{t:'EN EL CARRITO',c:'var(--carro)',corto:'En carrito'},
+  pedido:{t:'YA PEDIDO',c:'var(--pedido)',corto:'Pedido'},
+  nuevo:{t:'SIN REGISTRAR',c:'var(--nada)',corto:'Nuevo'}
+};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fecha=ts=>{if(!ts)return'';const d=new Date(ts);return d.toLocaleDateString('es-ES',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})};
+const dia=ts=>ts?new Date(ts).toLocaleDateString('es-ES',{day:'numeric',month:'short'}):'';
+let items=new Map(), actual=null, vista='escanear', meta={}, coincid=[], conectado=false, pendientes=0;
+const cacheCat=new Map();
+
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+$('yo').value=store('almacen-yo')||'';
+$('yo').addEventListener('change',()=>store('almacen-yo',$('yo').value.trim()));
+const yo=()=>$('yo').value.trim()||'Alguien';
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.k);toast.k=setTimeout(()=>el.classList.remove('on'),2600)}
+function msg(t,err){const el=$('msg');el.textContent=t;el.className='msg'+(err?' err':'')}
+function dobleToque(b,texto,fn){let t=0;b.addEventListener('click',async()=>{
+  if(Date.now()-t>4000){t=Date.now();b.textContent='Toca otra vez para confirmar';setTimeout(()=>{b.textContent=texto},4000);return}
+  t=0;b.textContent=texto;await fn()})}
+
+/* --- conexión con la hoja de Google --- */
+const configurado=()=>/^https:\/\/script\.google\.com\//.test(URL_SCRIPT);
+async function api(datos,metodo){
+  if(!configurado())throw new Error('Falta configurar la URL del script de Google');
+  let r;
+  if(metodo==='GET'){const q=new URLSearchParams({...datos,clave:CLAVE});r=await fetch(URL_SCRIPT+'?'+q)}
+  else r=await fetch(URL_SCRIPT,{method:'POST',body:JSON.stringify({...datos,clave:CLAVE})});
+  const j=await r.json();if(!j.ok)throw new Error(j.error||'Error');return j;
+}
+async function cargar(){
+  try{
+    const j=await api({accion:'listar'},'GET');
+    if(pendientes===0){items=new Map(j.productos.map(p=>[String(p.ean),p]))}
+    meta=j.meta||{};conectado=true;$('sync').textContent=items.size+' productos';pintaCat();render();
+  }catch(e){$('sync').textContent='Sin conexión';if(!configurado())msg('Falta configurar la app (URL del script de Google).',true)}
+}
+
+/* --- pestañas --- */
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>ir(b.dataset.v)));
+function ir(v){vista=v;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);render()}
+
+/* --- EAN --- */
+function limpia(s){return String(s||'').replace(/\D/g,'')}
+function digitoOk(c){if(![8,12,13,14].includes(c.length))return true;const d=c.split('').map(Number),last=d.pop();let s=0;d.reverse().forEach((n,i)=>s+=n*(i%2?1:3));return (10-s%10)%10===last}
+
+/* --- escáner en directo --- */
+let lector=null,leyendo=false;
+async function abrirCamara(){
+  if(typeof Html5Qrcode==='undefined'){msg('El escáner no ha cargado. Comprueba la conexión o escribe el EAN.',true);return}
+  $('camara').hidden=false;$('camMsg').textContent='Apunta al código de barras';
+  const F=Html5QrcodeSupportedFormats;
+  lector=lector||new Html5Qrcode('lector',{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128],experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false});
+  leyendo=true;
+  try{
+    await lector.start({facingMode:'environment'},{fps:12,qrbox:(w,h)=>({width:Math.floor(Math.min(w*0.86,360)),height:Math.floor(Math.min(h*0.35,170))})},
+      txt=>{const c=limpia(txt);if(!leyendo||c.length<8||!digitoOk(c))return;leyendo=false;try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}cerrarCamara().then(()=>abrir(c))},()=>{});
+  }catch(e){cerrarCamara();msg('No se puede usar la cámara. Revisa el permiso de cámara de Safari para esta web.',true)}
+}
+async function cerrarCamara(){leyendo=false;try{if(lector&&lector.isScanning)await lector.stop()}catch(e){}$('camara').hidden=true}
+$('escanear').addEventListener('click',abrirCamara);
+$('cerrarCam').addEventListener('click',cerrarCamara);
+$('fManual').addEventListener('submit',e=>{e.preventDefault();abrir($('eanIn').value)});
+
+async function buscarCat(ean){
+  if(cacheCat.has(ean))return cacheCat.get(ean);
+  try{const j=await api({accion:'buscar',ean},'GET');cacheCat.set(ean,j.coincidencias||[]);return j.coincidencias||[]}catch(e){return []}
+}
+async function abrir(raw){
+  const c=limpia(raw);
+  if(c.length<6){msg('Ese código es demasiado corto.',true);return}
+  $('eanIn').value=c;actual=c;coincid=[];ir('escanear');
+  msg(digitoOk(c)?'Código '+c:'Código '+c+' · ojo: el dígito de control no cuadra, revísalo.',!digitoOk(c));
+  pintaFicha();$('ficha').scrollIntoView({behavior:'smooth',block:'nearest'});
+  const m=await buscarCat(c);
+  if(actual===c){coincid=m;pintaFicha()}
+}
+
+/* --- guardar --- */
+let cola=Promise.resolve();
+function guardar(ean,cambios,texto){
+  const ant=items.get(ean)||{ean};const ahora=Date.now();
+  const hist=[{e:cambios.estado||ant.estado,por:yo(),ts:ahora}].concat(Array.isArray(ant.hist)?ant.hist:[]).slice(0,8);
+  const doc={ean,nombre:ant.nombre||'',ubic:ant.ubic||'',ref:ant.ref||'',estado:ant.estado||'hay',por:yo(),ts:ahora,fPedido:ant.fPedido||null,fCarrito:ant.fCarrito||null,...cambios,hist};
+  items.set(ean,doc);render();pendientes++;
+  cola=cola.then(async()=>{
+    try{await api({accion:'guardar',producto:doc});if(texto)toast(texto)}
+    catch(e){toast('No se ha podido guardar: '+e.message)}
+    finally{pendientes--}
+  });
+  return cola;
+}
+const CAMBIO={
+  hay:()=>({estado:'hay',fPedido:null,fCarrito:null}),
+  pedir:()=>({estado:'por_pedir',fPedido:null,fCarrito:null}),
+  carrito:()=>({estado:'en_carrito',fCarrito:Date.now()}),
+  pedido:()=>({estado:'pedido',fPedido:Date.now()})
+};
+const TEXTO={hay:'Marcado: hay en el almacén',pedir:'Apuntado para pedir',carrito:'Marcado: en el carrito de la intranet',pedido:'Marcado como pedido'};
+const acciones={
+  hay:e=>guardar(e,CAMBIO.hay(),TEXTO.hay),
+  pedir:e=>guardar(e,CAMBIO.pedir(),TEXTO.pedir),
+  carrito:e=>guardar(e,CAMBIO.carrito(),TEXTO.carrito),
+  pedido:e=>guardar(e,CAMBIO.pedido(),TEXTO.pedido),
+  borrar:async e=>{items.delete(e);render();try{await api({accion:'borrar',ean:e});toast('Quitado de la lista')}catch(err){toast('No se ha podido borrar');cargar()}}
+};
+
+/* --- ficha del producto escaneado --- */
+function pintaFicha(){
+  const box=$('ficha');if(!actual){box.innerHTML='';return}
+  const p=items.get(actual),st=p?p.estado:'nuevo',e=E[st]||E.nuevo;
+  let sub='',bts='';
+  if(st==='nuevo'){sub='Nadie lo ha registrado todavía. ¿Hay en el almacén?';
+    bts=`<button class="btn ok" data-a="hay">Sí, hay</button><button class="btn warn" data-a="pedir">No hay · apuntar</button>`}
+  if(st==='hay'){sub='Sube a buscarlo, no hace falta pedirlo.';
+    bts=`<button class="btn warn" data-a="pedir">No hay · apuntar para pedir</button>`}
+  if(st==='por_pedir'){sub='Ya está apuntado'+(p.por?' por '+esc(p.por):'')+' el '+esc(dia(p.ts))+'. Pasará al carrito de la intranet. No lo apuntes otra vez.';
+    bts=`<button class="btn" style="background:var(--carro)" data-a="carrito">Ya está en el carrito</button><button class="btn ok" data-a="hay">Sí que hay</button>`}
+  if(st==='en_carrito'){sub='En el carrito de la intranet desde el '+esc(dia(p.fCarrito||p.ts))+'. El encargado lo pasará al pedido.';
+    bts=`<button class="btn blue" data-a="pedido">Ya se ha pedido</button><button class="btn ok" data-a="hay">Sí que hay</button>`}
+  if(st==='pedido'){sub='Pedido a Cadena88 el '+esc(dia(p.fPedido||p.ts))+'. Está en camino.';
+    bts=`<button class="btn ok" data-a="hay">Ha llegado · hay</button><button class="btn warn" data-a="pedir">Volver a apuntar</button>`}
+  const refAct=p&&p.ref?p.ref:(coincid.length===1?coincid[0][0]:'');
+  const nomAct=p&&p.nombre?p.nombre:(coincid.length===1?coincid[0][1]:'');
+  let refHtml;
+  if(coincid.length>1&&!(p&&p.ref)){refHtml=`<label class="campo">Referencia Ehlis (este EAN tiene varias)<select id="fRef">${coincid.map(m=>`<option value="${esc(m[0])}">${esc(m[0])} · ${esc(m[1])}</option>`).join('')}</select></label>`}
+  else if(refAct){const m=coincid.find(x=>x[0]===refAct);refHtml=`<div class="campo">Referencia Ehlis<span class="ref">${esc(refAct)}${m&&m[2]&&m[2]!=='1'?' · envase '+esc(m[2]):''}</span><input type="hidden" id="fRef" value="${esc(refAct)}"></div>`}
+  else refHtml=`<label class="campo">Referencia Ehlis ${meta.catN?'(no está en el catálogo)':'(carga el catálogo en «Todo»)'}<input id="fRef" placeholder="p. ej. 5666H180" autocapitalize="characters"></label>`;
+  const hist=(p&&Array.isArray(p.hist)?p.hist:[]).slice(0,5).map(h=>`<span>${esc(fecha(h.ts))} · ${esc((E[h.e]||E.nuevo).corto)} · ${esc(h.por)}</span>`).join('');
+  box.innerHTML=`<article class="ficha" style="--c:${e.c}">
+    <div class="cinta"><div class="est">${e.t}</div><div class="sub">${sub}</div></div>
+    <div class="cuerpo">
+      <div class="ean">EAN ${esc(actual)}</div>
+      <label class="campo">Nombre del producto<input id="fNom" value="${esc(nomAct)}" placeholder="p. ej. Silicona neutra blanca 300 ml"></label>
+      ${refHtml}
+      <label class="campo">Dónde está en el almacén (opcional)<input id="fUbi" value="${esc(p?p.ubic:'')}" placeholder="p. ej. Pasillo 2, estante alto"></label>
+      <div class="acc">${bts}</div>
+      ${hist?`<div class="hist"><b>Historial</b>${hist}</div>`:''}
+    </div></article>`;
+  const datos=()=>({nombre:$('fNom').value.trim(),ubic:$('fUbi').value.trim(),ref:($('fRef')?$('fRef').value:'').trim().toUpperCase()});
+  box.querySelectorAll('[data-a]').forEach(b=>b.addEventListener('click',()=>{const a=b.dataset.a;guardar(actual,{...datos(),...CAMBIO[a]()},TEXTO[a])}));
+  ['fNom','fUbi','fRef'].forEach(id=>{const el=$(id);if(el&&el.type!=='hidden')el.addEventListener('change',()=>{if(items.has(actual)){const d=datos(),q=items.get(actual);if(d.nombre!==q.nombre||d.ubic!==q.ubic||d.ref!==(q.ref||''))guardar(actual,d,'Guardado')}})});
+}
+
+/* --- listas --- */
+function fila(p,botones){
+  const e=E[p.estado]||E.nuevo,info=p.estado==='pedido'?'Pedido el '+dia(p.fPedido||p.ts):p.estado==='en_carrito'?'En carrito desde el '+dia(p.fCarrito||p.ts):e.corto+' · '+dia(p.ts)+(p.por?' · '+p.por:'');
+  return `<div class="fila" style="--c:${e.c}"><div class="t" data-ver="${esc(p.ean)}">${esc(p.nombre||'Sin nombre')}</div>
+    <div class="m">${p.ref?'<b>'+esc(p.ref)+'</b> · ':'<b>sin ref.</b> · '}${esc(p.ean)} · ${esc(info)}${p.ubic?' · '+esc(p.ubic):''}</div><div class="b">${botones}</div></div>`}
+function vacio(t){return `<div class="vacio">${t}</div>`}
+const porEstado=s=>[...items.values()].filter(p=>p.estado===s);
+function render(){
+  const all=[...items.values()];
+  const pedir=porEstado('por_pedir').sort((a,b)=>a.ts-b.ts);
+  const carro=porEstado('en_carrito').sort((a,b)=>(a.fCarrito||0)-(b.fCarrito||0));
+  const pedidos=porEstado('pedido').sort((a,b)=>(b.fPedido||0)-(a.fPedido||0));
+  $('nPedir').textContent=pedir.length+carro.length;$('nPedidos').textContent=pedidos.length;
+  if(vista==='escanear')pintaFicha();
+  if(vista==='pedir'){
+    $('lPedir').innerHTML=pedir.length?pedir.map(p=>fila(p,`<button class="btn" style="background:var(--carro)" data-a="carrito" data-e="${esc(p.ean)}">Carrito</button>`)).join(''):vacio('No hay nada pendiente de pasar al carrito.');
+    $('lCarrito').innerHTML=carro.length?carro.map(p=>fila(p,`<button class="btn blue" data-a="pedido" data-e="${esc(p.ean)}">Pedido</button>`)).join(''):vacio('No hay nada en el carrito.');
+    $('copiar').disabled=$('fichero').disabled=$('todoCarrito').disabled=!pedir.length;$('todoPedido').disabled=!carro.length}
+  if(vista==='pedidos')$('lPedidos').innerHTML=pedidos.length?pedidos.map(p=>fila(p,`<button class="btn ok" data-a="hay" data-e="${esc(p.ean)}">Ha llegado</button>`)).join(''):vacio('No hay pedidos en camino.');
+  if(vista==='todo'){const q=$('buscar').value.trim().toLowerCase();
+    const f=all.filter(p=>!q||(p.nombre||'').toLowerCase().includes(q)||p.ean.includes(q)||(p.ref||'').toLowerCase().includes(q)).sort((a,b)=>(a.nombre||'~').localeCompare(b.nombre||'~','es'));
+    $('lTodo').innerHTML=f.length?f.map(p=>fila(p,`<button class="btn ghost" data-a="borrar" data-e="${esc(p.ean)}" aria-label="Quitar">✕</button>`)).join(''):vacio(all.length?'Nada coincide con la búsqueda.':'Aún no hay productos. Escanea el primero.')}
+}
+document.querySelector('main').addEventListener('click',e=>{
+  const b=e.target.closest('[data-e]');if(b&&acciones[b.dataset.a]){acciones[b.dataset.a](b.dataset.e);return}
+  const v=e.target.closest('[data-ver]');if(v)abrir(v.dataset.ver);
+});
+$('buscar').addEventListener('input',render);
+
+/* --- pasar a la intranet a mano --- */
+function lineasIntranet(){
+  const ps=porEstado('por_pedir').sort((a,b)=>a.ts-b.ts);
+  const vistas=new Set(),lineas=[];
+  for(const p of ps.filter(p=>p.ref)){if(vistas.has(p.ref))continue;vistas.add(p.ref);lineas.push(CLIENTE+';00000;00000;'+p.ref+';1')}
+  return {lineas,sin:ps.filter(p=>!p.ref)};
+}
+function mostrarTexto(t){const a=$('copia');a.value=t;a.hidden=false;a.focus();a.select()}
+$('fichero').addEventListener('click',async()=>{
+  const {lineas,sin}=lineasIntranet();
+  if(!lineas.length){toast('Ningún producto tiene referencia de Ehlis');return}
+  const texto=lineas.join('\r\n')+'\r\n',d=new Date(),nom='pedido-almacen-vert-'+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'.txt';
+  const file=new File([texto],nom,{type:'text/plain'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nom});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=nom;document.body.appendChild(a);a.click();a.remove();toast(lineas.length+' líneas'+(sin.length?' · '+sin.length+' sin referencia':''))}
+  catch(e){mostrarTexto(texto)}
+});
+$('copiar').addEventListener('click',async()=>{
+  const t=porEstado('por_pedir').sort((a,b)=>a.ts-b.ts).map(p=>(p.ref||'SIN-REF '+p.ean)+'\t'+(p.nombre||'')).join('\n');
+  try{await navigator.clipboard.writeText(t);toast('Lista copiada');$('copia').hidden=true}catch(e){mostrarTexto(t);toast('Selecciona y copia el texto')}
+});
+dobleToque($('todoCarrito'),'Todo al carrito',async()=>{const ps=porEstado('por_pedir').filter(p=>p.ref);for(const p of ps)guardar(p.ean,CAMBIO.carrito());await cola;toast(ps.length+' productos marcados en el carrito')});
+dobleToque($('todoPedido'),'Marcar todo pedido',async()=>{const ps=porEstado('en_carrito');for(const p of ps)guardar(p.ean,CAMBIO.pedido());await cola;toast(ps.length+' productos marcados como pedidos')});
+
+/* --- catálogo Ehlis --- */
+function pintaCat(){$('catInfo').textContent=meta.catN?`Cargado el ${fecha(Number(meta.catTs))} por ${meta.catPor||'alguien'} · ${Number(meta.catN).toLocaleString('es-ES')} artículos.`:'Sin catálogo cargado: al escanear no saldrá la referencia de Ehlis.'}
+const ent=s=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(\d+);/g,(m,n)=>String.fromCharCode(n)).replace(/&amp;/g,'&');
+async function leerXlsx(file){
+  let z=await JSZip.loadAsync(file);
+  const dentro=Object.keys(z.files).find(n=>/\.xlsx$/i.test(n));
+  if(dentro)z=await JSZip.loadAsync(await z.file(dentro).async('arraybuffer'));
+  if(!z.file('xl/worksheets/sheet1.xml'))throw new Error('No parece el catálogo de Ehlis');
+  const ssx=z.file('xl/sharedStrings.xml')?await z.file('xl/sharedStrings.xml').async('string'):'';
+  const strs=[];ssx.replace(/<si>([\s\S]*?)<\/si>/g,(m,x)=>{strs.push(ent(x.replace(/<[^>]+>/g,'')));return''});
+  const sh=await z.file('xl/worksheets/sheet1.xml').async('string');
+  const filas=[];let cols=null;const reRow=/<row[^>]*>([\s\S]*?)<\/row>/g,reC=/<c r="([A-Z]+)\d+"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;let r;
+  while((r=reRow.exec(sh))){
+    const f={};let c;reC.lastIndex=0;
+    while((c=reC.exec(r[1]))){const t=/t="(\w+)"/.exec(c[2]);const v=/<v>([\s\S]*?)<\/v>/.exec(c[3]||'');const is=/<t[^>]*>([\s\S]*?)<\/t>/.exec(c[3]||'');
+      f[c[1]]=t&&t[1]==='s'?(strs[+(v&&v[1])]||''):t&&t[1]==='inlineStr'?ent(is?is[1]:''):ent(v?v[1]:'')}
+    if(!cols){const k=Object.keys(f),busca=re=>k.find(x=>re.test(String(f[x]).trim()));
+      cols={ref:busca(/^referencia$/i),desc:busca(/^descripci/i),env:busca(/^envase$/i),ean:busca(/^ean/i)};
+      if(!cols.ref||!cols.ean)throw new Error('No encuentro las columnas Referencia y EAN');continue}
+    filas.push(f);
+  }
+  return {filas,cols};
+}
+$('catFile').addEventListener('change',async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  const m=$('catMsg');m.className='msg';
+  try{
+    m.textContent='Leyendo el catálogo…';
+    const {filas,cols}=await leerXlsx(file);
+    const datos=[];
+    for(const f of filas){const raw=String(f[cols.ean]||'').trim(),ean=limpia(/[.eE]/.test(raw)&&!isNaN(Number(raw))?Number(raw).toFixed(0):raw),ref=String(f[cols.ref]||'').trim();
+      if(ean.length>=8&&ref)datos.push([ean,ref,String(f[cols.desc]||'').trim().slice(0,70),String(f[cols.env]||'').trim()])}
+    const T=2500,partes=Math.ceil(datos.length/T);
+    for(let i=0;i<partes;i++){m.textContent=`Subiendo… ${i+1} de ${partes}`;await api({accion:'catalogo',parte:i,total:partes,por:yo(),filas:datos.slice(i*T,(i+1)*T)})}
+    cacheCat.clear();m.textContent=`Listo: ${datos.length.toLocaleString('es-ES')} artículos con EAN.`;cargar();
+  }catch(err){m.className='msg err';m.textContent='No se ha podido cargar: '+(err&&err.message?err.message:'error')}
+});
+
+/* --- arranque y refresco --- */
+render();pintaCat();cargar();
+setInterval(()=>{if(document.visibilityState==='visible'&&pendientes===0)cargar()},20000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')cargar()});
+}
+</script>
+</body>
+</html>
