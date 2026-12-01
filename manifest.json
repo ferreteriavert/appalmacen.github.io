@@ -1,0 +1,12 @@
+{
+  "name": "Almacén Vert",
+  "short_name": "Almacén",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b5530",
+  "theme_color": "#0b5530",
+  "icons": [
+    {"src": "icono-180.png", "sizes": "180x180", "type": "image/png"},
+    {"src": "icono-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
